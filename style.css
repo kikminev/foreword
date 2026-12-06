@@ -1,0 +1,12 @@
+:root { color-scheme: light dark; --ink: #1d1b19; --paper: #fbf9f5; --muted: #6b665f; --accent: #d2421f; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ece8e1; --paper: #1b1a18; --muted: #a39d94; } }
+body { margin: 0; background: var(--paper); color: var(--ink);
+       font: 18px/1.6 "Iowan Old Style", Georgia, serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
+h1 { font-size: 2rem; margin: 0 0 .25rem; }
+h1 .dot { color: var(--accent); }
+h2 { font-size: 1.15rem; margin: 2rem 0 .4rem; }
+p, li { margin: .4rem 0; }
+.meta { color: var(--muted); margin-bottom: 2rem; }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: .9rem; margin-top: 3rem; }
