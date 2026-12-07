@@ -99,7 +99,7 @@ if (document.documentElement.classList.contains('motion')) {
 
   // ── Elements ──
   const stage = $('.stage'), story = $('.story'), hero = $('.hero'), cue = $('.cue');
-  const wordmark = $('.wordmark'), sketch = $('.sketch'), dot = $('.dot');
+  const wordmark = $('.wordmark'), sketch = $('.sketch'), outline = $('.desk'), steam = $('.steam'), vera = $('.vera'), dot = $('.dot');
   const ms = $('#ms'), msHead = $('#ms .ms-head'), note = $('.note'), toast = $('.toast'), back = $('.back');
   const bar = $('.bar'), tools = $('.tools'), keys = $('.keys'), kbds = $$('kbd'), versions = $$('.versions li');
   const scenes = $$('.scene'), pill = $('.pill'), why = $('.why'), reasons = $$('.why li');
@@ -208,23 +208,56 @@ if (document.documentElement.classList.contains('motion')) {
   const view = () => { let v = 0; for (const [t, n] of VIEWS) if (T >= t) v = n; return v; };
   const show = (el, o) => { el.style.opacity = o; el.style.visibility = o > 0 ? 'visible' : 'hidden'; };
 
+  // ── Vera's page ──
+  const scroll = $('.scroll'), [sheet, words, roll, curl] = scroll.children;
+  const unroll = fall => {                             // 0: in her hand, 1: down to the floor
+    const s = box(vera), k = s.w / 166, at = (x, y) => [s.x + (x - 452) * k, s.y + (y + 244) * k];
+    const [a, top] = at(560.5, -160), [b, floor] = at(597, 31), tip = mix(top + 6, floor, fall), r = 8.5 * k;
+    const sway = y => Math.sin((y - top) / (34 * k)) * 3 * k * clamp((y - top) / (40 * k));
+    const L = [], N = [];
+    for (let y = top; y < tip; y += 9) { L.push(`${a + sway(y)} ${y}`); N.unshift(`${b + sway(y)} ${y}`); }
+    const l = a + sway(tip), n = b + sway(tip), w = b - a;
+    sheet.setAttribute('d', `M${L.join('L')}L${l} ${tip}L${n} ${tip}L${N.join('L')}Z`);
+    let d = '';                                        // scribbled lines
+    for (let i = 0, y = top + 58 * k; y < tip - 8; i++, y += (i % 4 ? 11 : 20) * k) {
+      const m = i % 4 === 3 ? 3 : 4, g = w * (i % 4 === 3 ? .42 : .68) / m;
+      d += `M${a + sway(y) + w * .16} ${y}`;
+      for (let j = 0; j < m; j++) d += `q${g / 4} ${-(j % 2 ? 4 : 2.6) * k} ${g / 2} 0t${g / 2} 0`;
+    }
+    words.setAttribute('d', d);
+    // What is left to unroll
+    const o = r * .55, y = tip + r;
+    roll.setAttribute('d', `M${l - 3} ${y - r}L${n + 3} ${y - r}C${n + 3 + o * 1.5} ${y - r} ${n + 3 + o * 1.5} ${y + r} ${n + 3} ${y + r}L${l - 3} ${y + r}C${l - 3 - o * 1.5} ${y + r} ${l - 3 - o * 1.5} ${y - r} ${l - 3} ${y - r}Z`);
+    curl.setAttribute('d', `M${n + 3} ${y - r}C${n + 3 - o * 1.5} ${y - r} ${n + 3 - o * 1.5} ${y + r} ${n + 3} ${y + r}M${n + 3 + o * .2} ${y - r * .4}c${-o} 0 ${-o} ${r * .9} 0 ${r * .8}`);
+  };
+
   // ── Draw everything for the current T ──
   let desk = 0;
   const render = idle => {
     // Hero: the words are simply there. The desk draws itself once, on its own clock, and all of it fades on scroll.
-    sketch.style.strokeDashoffset = 1 - glide(desk);
+    const ink = glide(desk);
+    outline.style.strokeDashoffset = 1 - clamp(ink / .931);
+    steam.style.strokeDashoffset = 1 - clamp((ink - .931) / .069);
+    steam.style.visibility = ink > .931 ? 'inherit' : 'hidden';
+    steam.classList.toggle('rising', desk >= 1);       // from here on it keeps rising by itself
     sketch.style.visibility = desk > 0 ? 'inherit' : 'hidden';
+    sketch.classList.toggle('lit', ink > .78);         // the lamp comes on once the line has drawn it
     show(hero, 1 - early(.06, .32));
     show(cue, 1 - early(0, .12));
     pill.classList.toggle('show', R > .4);
 
     // Why a writer needs it: one point at a time, each handed over by the dot.
-    show(why, Math.min(early(.32, .48), 1 - early(HOLD + WAIT - .2, HOLD + WAIT)));
+    const here = Math.min(early(.32, .48), 1 - early(HOLD + WAIT - .2, HOLD + WAIT));
+    show(why, here);
+    let fall = 0;
     reasons.forEach((li, i) => {
       const p = glide(early(reasonAt(i) - .06, reasonAt(i) + .14));
       li.style.opacity = p;
       li.style.transform = `translateY(${(1 - p) * 12}px)`;
+      fall += p / reasons.length;                      // each point lets Vera's page down a little further
     });
+    show(scroll, here);
+    if (here && vera.clientWidth) unroll(fall);        // she is left out on small phones
 
     // The sentence.
     const v = view(), past = T >= VIEWS[0][0] && v > 0;
@@ -401,8 +434,9 @@ if (document.documentElement.classList.contains('motion')) {
   }), { rootMargin: '0px 0px -10% 0px' });
   $$('.real h2, .real dl > div, .faq h2, .faq dl > div').forEach(el => { el.classList.add('rise'); seen.observe(el); });
 
-  const late = $('.late');                             // the footer's drawing starts when it comes into the window
-  late.classList.add('draw'); seen.observe(late);
+  const late = $('.late');                             // the footer's drawing fades in when it comes into the window
+  const payer = $('.payer');                           // and so does Otto, beside the price
+  [late, payer].forEach(el => { el.classList.add('draw'); seen.observe(el); });
   // Footer parallax: the page slides off the drawing, the stars lag most and the moon rises. All of it is at rest at the bottom.
   const footer = $('footer'), ending = $('.ending'), moon = $('.moon'), stars = $('.stars');
   let depth = 1, drifting = false;                     // 1 = footer just below the window, 0 = fully in view
@@ -422,6 +456,9 @@ if (document.documentElement.classList.contains('motion')) {
 
   measure();
   dot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' });
-  if (scrollY > innerHeight * .2) started = -9000;     // reloaded part-way: skip the drawing
-  wake();
+  const partway = scrollY > innerHeight * .2;          // reloaded part-way: skip the drawing
+  if (partway) started = -9000;
+  running = true;
+  tick(performance.now());                             // set the first view now, even if the tab is still in the background
+  if (!partway) started = last = 0;                    // the drawing's clock starts when the page is really on screen
 }
